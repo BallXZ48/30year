@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MJU 30th Anniversary Shop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background: linear-gradient(135deg, #a8e6cf 0%, #dcedc1 100%);
+            min-height: 100vh;
+        }
+        .product-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: all 0.4s ease;
+            overflow: hidden;
+            position: relative;
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+        .product-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(168, 230, 207, 0.3) 0%, rgba(220, 237, 193, 0.3) 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            pointer-events: none;
+        }
+        .product-card:hover {
+            border-color: #10b981;
+            transform: translateY(-8px) rotateX(5deg);
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.1);
+        }
+        .product-card:hover::before {
+            opacity: 1;
+        }
+        .product-image {
+            height: 250px;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .product-image::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.1) 100%);
+        }
+        .product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .product-card:hover .product-image img {
+            transform: scale(1.1) rotate(-2deg);
+        }
+        .badge {
+            position: absolute;
+            top: 1.5rem;
+            right: -2rem;
+            padding: 0.5rem 2rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            z-index: 10;
+            transform: rotate(45deg);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        .badge-new {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+        .badge-hot {
+            background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+        }
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            padding: 0.5rem;
+            border-radius: 0.75rem;
+            background: #f9fafb;
+        }
+        .quantity-btn {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        .quantity-btn:hover {
+            background: #10b981;
+            border-color: #10b981;
+            color: white;
+            transform: translateY(-2px);
+        }
+        .quantity-btn:active {
+            transform: translateY(0);
+        }
+        .cart-preview {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: white;
+            border-radius: 1rem;
+            padding: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            z-index: 50;
+        }
+        
+        /* Payment Modal Styles */
+        #paymentModal {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            overflow-y: auto;
+            padding: 1rem;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        #paymentModal .modal-content {
+            background: white;
+            border-radius: 0.5rem;
+            margin: 1rem auto;
+            max-width: 42rem;
+            position: relative;
+        }
+
+        #paymentModal .form-section {
+            padding: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        #paymentModal .form-section:last-child {
+            border-bottom: none;
+        }
+
+        #orderSummary {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <nav class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <img src="icon/icon.jpg" alt="MJU Logo" class="h-12 w-12 rounded-full">
+                    <div>
+                        <h1 class="text-xl font-bold text-green-800">MJU Shop</h1>
+                        <p class="text-sm text-green-600">30th Anniversary Collection</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <button onclick="toggleCart()" class="relative">
+                        <i data-lucide="shopping-cart" class="w-6 h-6 text-green-800"></i>
+                        <span id="cartCount" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">0</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Hero Section -->
+        <section class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-green-800 mb-4">ของที่ระลึกครบรอบ 30 ปี</h2>
+            <p class="text-gray-600 max-w-2xl mx-auto">เลือกซื้อสินค้าที่ระลึกคุณภาพดี ดีไซน์พิเศษ ผลิตในจำนวนจำกัด เพื่อเป็นที่ระลึกในโอกาสครบรอบ 30 ปี</p>
+        </section>
+
+        <!-- Product Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+            <!-- Products -->
+            <div class="product-card relative" data-product-id="1" data-price="350">
+                <span class="badge badge-new">New</span>
+                <div class="product-image">
+                    <img src="img/poloshirt.jpeg" alt="เสื้อโปโล MJU" id="shirt-preview">
+                </div>
+                <div class="px-6 py-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">เสื้อโปโล MJU</h3>
+                        <span class="text-2xl font-bold text-green-600">฿350</span>
+                    </div>
+                    <p class="text-gray-600 mb-6 leading-relaxed">เนื้อผ้าคุณภาพดี พร้อมปักโลโก้ 30 ปี</p>
+                    
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="inline-block text-sm font-medium text-gray-700 mb-2 bg-green-50 px-2 py-1 rounded">สี</label>
+                                <select class="w-full border border-gray-200 rounded-lg px-4 py-2.5 focus:border-green-500 focus:ring-1 focus:ring-green-500" 
+                                        onchange="updateProductTotal(1)" id="color-1">
+                                    <option value="น้ำตาล">น้ำตาลมูสมอคค่า</option>
+                                    <option value="เทา">เทา</option>
+                                    <option value="กรม">กรม</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="inline-block text-sm font-medium text-gray-700 mb-2 bg-green-50 px-2 py-1 rounded">ขนาด</label>
+                                <select class="w-full border border-gray-200 rounded-lg px-4 py-2.5 focus:border-green-500 focus:ring-1 focus:ring-green-500" 
+                                        onchange="updateProductTotal(1)" id="size-1">
+                                    <option>S</option>
+                                    <option>M</option>
+                                    <option>L</option>
+                                    <option>XL</option>
+                                    <option>2XL</option>
+                                    <option>3XL</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <label class="inline-block text-sm font-medium text-gray-700 mb-2 bg-green-50 px-2 py-1 rounded">จำนวน</label>
+                                <div class="quantity-control mt-2">
+                                    <button class="quantity-btn" onclick="updateQuantity(1, 'dec')">
+                                        <i data-lucide="minus" class="w-4 h-4"></i>
+                                    </button>
+                                    <span id="quantity-1" class="text-lg font-medium w-12 text-center">1</span>
+                                    <button class="quantity-btn" onclick="updateQuantity(1, 'inc')">
+                                        <i data-lucide="plus" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="block text-sm text-gray-500 mb-1">ราคารวม</span>
+                                <span class="text-2xl font-bold text-green-600" id="total-1">฿350</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 grid grid-cols-2 gap-4">
+                            <div class="text-center p-2 bg-green-50 rounded-lg">
+                                <span class="block text-sm text-gray-500">คงเหลือ</span>
+                                <span class="text-green-600 font-medium">116 ชิ้น</span>
+                            </div>
+                            <button onclick="addToCart(1)" 
+                                    class="flex items-center justify-center gap-2 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-500 transition-all duration-300 hover:gap-4">
+                                <span>เพิ่มลงตะกร้า</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="product-card relative" data-product-id="2" data-price="295">
+                <span class="badge badge-hot">Best Seller</span>
+                <div class="product-image">
+                    <img src="img/กระบอกน้ำเก็บอุณหภูมิ.jpg" alt="กระบอกน้ำ">
+                </div>
+                <div class="p-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">กระบอกน้ำเก็บอุณหภูมิ</h3>
+                    <p class="text-sm text-gray-600 mb-4">เก็บความร้อน-เย็น นาน 12 ชั่วโมง</p>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-lg font-bold text-green-600">฿295</span>
+                        <span class="text-sm text-gray-500">คงเหลือ: 90 ชิ้น</span>
+                    </div>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">สี</label>
+                            <select class="w-full border rounded-lg px-3 py-2" onchange="updateProductTotal(2)" id="color-2">
+                                <option>ขาว</option>
+                                <option>ดำ</option>
+                                <option>เขียว</option>
+                                <option>น้ำเงิน</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">จำนวน</label>
+                            <div class="quantity-control">
+                                <button class="quantity-btn" onclick="updateQuantity(2, 'dec')">
+                                    <i data-lucide="minus" class="w-4 h-4"></i>
+                                </button>
+                                <span id="quantity-2" class="text-lg font-medium">1</span>
+                                <button class="quantity-btn" onclick="updateQuantity(2, 'inc')">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-right mb-2">
+                            <span class="text-sm text-gray-600">ราคารวม: </span>
+                            <span class="text-lg font-bold text-green-600" id="total-2">฿295</span>
+                        </div>
+                        <button onclick="addToCart(2)" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-500 transition-colors">
+                            เพิ่มลงตะกร้า
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="product-card relative" data-product-id="3" data-price="100">
+                <div class="product-image">
+                    <img src="img/กระเป๋าผ้าแคนวาสพิมพ์ลาย.jpeg" alt="กระเป๋าผ้า">
+                </div>
+                <div class="p-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">กระเป๋าผ้าแคนวาส</h3>
+                    <p class="text-sm text-gray-600 mb-4">ผ้าแคนวาสอย่างดี พิมพ์ลายพิเศษ</p>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-lg font-bold text-green-600">฿100</span>
+                        <span class="text-sm text-gray-500">คงเหลือ: 100 ชิ้น</span>
+                    </div>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">จำนวน</label>
+                            <div class="quantity-control">
+                                <button class="quantity-btn" onclick="updateQuantity(3, 'dec')">
+                                    <i data-lucide="minus" class="w-4 h-4"></i>
+                                </button>
+                                <span id="quantity-3" class="text-lg font-medium">1</span>
+                                <button class="quantity-btn" onclick="updateQuantity(3, 'inc')">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-right mb-2">
+                            <span class="text-sm text-gray-600">ราคารวม: </span>
+                            <span class="text-lg font-bold text-green-600" id="total-3">฿100</span>
+                        </div>
+                        <button onclick="addToCart(3)" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-500 transition-colors">
+                            เพิ่มลงตะกร้า
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="product-card relative" data-product-id="4" data-price="190">
+                <div class="product-image">
+                    <img src="img/ร่มพับ.jpeg" alt="ร่มพับ">
+                </div>
+                <div class="p-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">ร่มพับ</h3>
+                    <p class="text-sm text-gray-600 mb-4">ร่มพับอัตโนมัติ พร้อมโลโก้พิเศษ</p>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-lg font-bold text-green-600">฿190</span>
+                        <span class="text-sm text-gray-500">คงเหลือ: 100 ชิ้น</span>
+                    </div>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">สี</label>
+                            <select class="w-full border rounded-lg px-3 py-2" onchange="updateProductTotal(4)" id="color-4">
+                                <option>ดำ</option>
+                                <option>น้ำเงิน</option>
+                                <option>เขียว</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">จำนวน</label>
+                            <div class="quantity-control">
+                                <button class="quantity-btn" onclick="updateQuantity(4, 'dec')">
+                                    <i data-lucide="minus" class="w-4 h-4"></i>
+                                </button>
+                                <span id="quantity-4" class="text-lg font-medium">1</span>
+                                <button class="quantity-btn" onclick="updateQuantity(4, 'inc')">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-right mb-2">
+                            <span class="text-sm text-gray-600">ราคารวม: </span>
+                            <span class="text-lg font-bold text-green-600" id="total-4">฿190</span>
+                        </div>
+                        <button onclick="addToCart(4)" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-500 transition-colors">
+                            เพิ่มลงตะกร้า
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cart Preview -->
+        <div id="cartPreview" class="cart-preview hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-gray-800">ตะกร้าสินค้า</h3>
+                <button onclick="toggleCart()">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="cartItems" class="space-y-4 mb-4">
+                <!-- Cart items will be added here -->
+            </div>
+            <div class="border-t pt-4">
+                <div class="flex justify-between mb-2">
+                    <span>ค่าจัดส่ง:</span>
+                    <span id="shippingCost">฿0</span>
+                </div>
+                <div class="flex justify-between font-bold">
+                    <span>รวมทั้งหมด:</span>
+                    <span id="cartTotal">฿0</span>
+                </div>
+                <button onclick="checkout()" class="w-full bg-green-600 text-white py-2 rounded-lg mt-4 hover:bg-green-500 transition-colors">
+                    ดำเนินการสั่งซื้อ
+                </button>
+            </div>
+        </div>
+
+        <!-- Payment Modal -->
+        <div id="paymentModal" class="hidden">
+            <div class="modal-content p-4">
+                <div class="sticky top-0 bg-white z-10 pb-4 border-b">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold text-gray-800">ข้อมูลการสั่งซื้อ</h3>
+                        <button onclick="closePaymentModal()" class="text-gray-500 hover:text-gray-700">
+                            <i data-lucide="x" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <form id="paymentForm" class="mt-4" onsubmit="submitOrder(event)">
+                    <!-- Customer Information -->
+                    <div class="form-section">
+                        <h4 class="font-medium mb-4">ข้อมูลลูกค้า</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">ชื่อ</label>
+                                <input type="text" required class="w-full border rounded-lg px-3 py-2" name="firstName">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">นามสกุล</label>
+                                <input type="text" required class="w-full border rounded-lg px-3 py-2" name="lastName">
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">ที่อยู่</label>
+                            <textarea required class="w-full border rounded-lg px-3 py-2" rows="2" name="address"></textarea>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">เบอร์โทรศัพท์</label>
+                            <input type="tel" required class="w-full border rounded-lg px-3 py-2" name="phone" pattern="[0-9]{10}" placeholder="0xxxxxxxxx">
+                        </div>
+                    </div>
+
+                    <!-- Delivery and Payment -->
+                    <div class="form-section">
+                        <h4 class="font-medium mb-4">การจัดส่งและชำระเงิน</h4>
+                        
+                        <!-- Delivery Method -->
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">วิธีการรับสินค้า</label>
+                            <div class="space-y-2">
+                                <label class="flex items-center space-x-2">
+                                    <input type="radio" name="deliveryMethod" value="shipping" checked onchange="updateShippingCost()">
+                                    <span>จัดส่งทางไปรษณีย์ (฿50)</span>
+                                </label>
+                                <label class="flex items-center space-x-2">
+                                    <input type="radio" name="deliveryMethod" value="pickup" onchange="updateShippingCost()">
+                                    <span>รับสินค้าด้วยตนเอง (ฟรี)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Payment Method -->
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ช่องทางชำระเงิน</label>
+                            <select required class="w-full border rounded-lg px-3 py-2" name="paymentMethod">
+                                <option value="">เลือกช่องทางชำระเงิน</option>
+                                <option value="promptpay">QR PromptPay</option>
+                                <option value="bank">โอนผ่านบัญชีธนาคาร</option>
+                            </select>
+                        </div>
+
+                        <!-- Payment Information Display -->
+                        <div class="mt-4 bg-gray-50 rounded-lg payment-info hidden">
+                            <div id="promptpayInfo" class="hidden p-4">
+                                <p class="font-medium mb-2">PromptPay QR Code:</p>
+                                <img src="qr-code.png" alt="PromptPay QR" class="mx-auto w-32 h-32 mb-2">
+                                <p class="text-center text-sm text-gray-600">สแกน QR Code เพื่อชำระเงิน</p>
+                            </div>
+                            <div id="bankInfo" class="hidden p-4">
+                                <p class="font-medium mb-2">ข้อมูลบัญชีธนาคาร:</p>
+                                <p>ธนาคารกสิกรไทย</p>
+                                <p>เลขที่บัญชี: XXX-X-XXXXX-X</p>
+                                <p>ชื่อบัญชี: มหาวิทยาลัยแม่โจ้</p>
+                            </div>
+                        </div>
+
+                        <!-- Payment Proof -->
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">แนบสลิปการโอนเงิน</label>
+                            <input type="file" required accept="image/*" class="w-full" name="paymentSlip">
+                        </div>
+                    </div>
+
+                    <!-- Order Summary -->
+                    <div class="form-section">
+                        <h4 class="font-medium mb-3">สรุปรายการสั่งซื้อ</h4>
+                        <div class="bg-gray-50 rounded-lg p-3">
+                            <div id="orderSummary" class="space-y-2 mb-3">
+                                <!-- Order items will be listed here -->
+                            </div>
+                            <div class="border-t pt-3 mt-3">
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span>ค่าสินค้า:</span>
+                                    <span id="summarySubtotal">฿0</span>
+                                </div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span>ค่าจัดส่ง:</span>
+                                    <span id="summaryShipping">฿0</span>
+                                </div>
+                                <div class="flex justify-between font-bold text-lg">
+                                    <span>รวมทั้งหมด:</span>
+                                    <span id="summaryTotal" class="text-green-600">฿0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="form-section bg-gray-50">
+                        <button type="submit" class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-500 transition-colors font-medium">
+                            ยืนยันการสั่งซื้อ
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Shopping cart state
+        let cart = [];
+        let shippingCost = 0;
+
+        // Update quantity
+        function updateQuantity(productId, action) {
+            const quantityElement = document.getElementById(`quantity-${productId}`);
+            let quantity = parseInt(quantityElement.textContent);
+
+            if (action === 'inc') {
+                quantity = Math.min(quantity + 1, 10);
+            } else {
+                quantity = Math.max(quantity - 1, 1);
+            }
+
+            quantityElement.textContent = quantity;
+            updateProductTotal(productId);
+        }
+
+        // Update product total price
+        function updateProductTotal(productId) {
+            const productCard = document.querySelector(`[data-product-id="${productId}"]`);
+            const price = parseInt(productCard.dataset.price);
+            const quantity = parseInt(document.getElementById(`quantity-${productId}`).textContent);
+            const total = price * quantity;
+            
+            document.getElementById(`total-${productId}`).textContent = `฿${total}`;
+        }
+
+        // Add to cart
+        function addToCart(productId) {
+            const productCard = document.querySelector(`[data-product-id="${productId}"]`);
+            const name = productCard.querySelector('h3').textContent;
+            const price = parseInt(productCard.querySelector('.text-green-600').textContent.replace('฿', ''));
+            const quantity = parseInt(document.getElementById(`quantity-${productId}`).textContent);
+            const variant = productCard.querySelector('select')?.value;
+
+            const existingItem = cart.find(item => item.id === productId && item.variant === variant);
+            if (existingItem) {
+                existingItem.quantity += quantity;
+            } else {
+                cart.push({
+                    id: productId,
+                    name,
+                    price,
+                    quantity,
+                    variant
+                });
+            }
+
+            updateCartUI();
+            showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
+        }
+
+        // Update cart UI
+        function updateCartUI() {
+            const cartCount = document.getElementById('cartCount');
+            const cartItems = document.getElementById('cartItems');
+            const cartTotal = document.getElementById('cartTotal');
+
+            // Update cart count
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            cartCount.textContent = totalItems;
+
+            // Update cart items
+            cartItems.innerHTML = cart.map(item => `
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h4 class="font-medium">${item.name}</h4>
+                        <p class="text-sm text-gray-500">
+                            ${item.variant ? `${item.variant} · ` : ''}${item.quantity} ชิ้น
+                        </p>
+                    </div>
+                    <span class="font-medium">฿${item.price * item.quantity}</span>
+                </div>
+            `).join('');
+
+            // Update total
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            cartTotal.textContent = `฿${subtotal + shippingCost}`;
+        }
+
+        // Toggle cart preview
+        function toggleCart() {
+            const cartPreview = document.getElementById('cartPreview');
+            cartPreview.classList.toggle('hidden');
+        }
+
+        // Show toast notification
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-6 py-3 rounded-lg';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Checkout - Open payment modal
+        function checkout() {
+            if (cart.length === 0) {
+                showToast('กรุณาเลือกสินค้าก่อนดำเนินการสั่งซื้อ');
+                return;
+            }
+            
+            const modal = document.getElementById('paymentModal');
+            modal.style.display = 'flex';
+            updateOrderSummary();
+            toggleCart(); // Hide cart preview
+        }
+
+        // Close payment modal
+        function closePaymentModal() {
+            const modal = document.getElementById('paymentModal');
+            modal.style.display = 'none';
+        }
+
+        // Update shipping cost based on delivery method
+        function updateShippingCost() {
+            const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked').value;
+            shippingCost = deliveryMethod === 'shipping' ? 50 : 0;
+            updateOrderSummary();
+        }
+
+        // Update order summary in payment modal
+        function updateOrderSummary() {
+            const orderSummary = document.getElementById('orderSummary');
+            const summarySubtotal = document.getElementById('summarySubtotal');
+            const summaryShipping = document.getElementById('summaryShipping');
+            const summaryTotal = document.getElementById('summaryTotal');
+
+            // Update order items
+            orderSummary.innerHTML = cart.map(item => `
+                <div class="flex justify-between text-sm">
+                    <div>
+                        <span class="font-medium">${item.name}</span>
+                        <span class="text-gray-600">
+                            ${item.variant ? ` (${item.variant})` : ''} × ${item.quantity}
+                        </span>
+                    </div>
+                    <span>฿${item.price * item.quantity}</span>
+                </div>
+            `).join('');
+
+            // Update totals
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            summarySubtotal.textContent = `฿${subtotal}`;
+            summaryShipping.textContent = `฿${shippingCost}`;
+            summaryTotal.textContent = `฿${subtotal + shippingCost}`;
+        }
+
+        // Show payment info based on selected method
+        document.querySelector('select[name="paymentMethod"]').addEventListener('change', function(e) {
+            const promptpayInfo = document.getElementById('promptpayInfo');
+            const bankInfo = document.getElementById('bankInfo');
+            const paymentInfo = document.querySelector('.payment-info');
+
+            paymentInfo.classList.remove('hidden');
+            promptpayInfo.classList.add('hidden');
+            bankInfo.classList.add('hidden');
+
+            if (e.target.value === 'promptpay') {
+                promptpayInfo.classList.remove('hidden');
+            } else if (e.target.value === 'bank') {
+                bankInfo.classList.remove('hidden');
+            }
+        });
+
+        // Handle order submission
+        function submitOrder(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const orderData = {
+                customerInfo: {
+                    firstName: formData.get('firstName'),
+                    lastName: formData.get('lastName'),
+                    address: formData.get('address'),
+                    phone: formData.get('phone')
+                },
+                deliveryMethod: formData.get('deliveryMethod'),
+                paymentMethod: formData.get('paymentMethod'),
+                orderDate: new Date().toISOString(),
+                items: cart,
+                subtotal: cart.reduce((sum, item) => sum + (item.price * item.quantity), 0),
+                shipping: shippingCost,
+                total: cart.reduce((sum, item) => sum + (item.price * item.quantity), 0) + shippingCost
+            };
+
+            // Here you would typically send this data to your server
+            console.log('Order submitted:', orderData);
+
+            // Clear cart and close modal
+            cart = [];
+            updateCartUI();
+            closePaymentModal();
+            showToast('ขอบคุณสำหรับการสั่งซื้อ! เราจะติดต่อกลับเพื่อยืนยันการสั่งซื้อ');
+        }
+    </script>
+</body>
+</html>
+
